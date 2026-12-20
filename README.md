@@ -9,10 +9,9 @@ Effect of moral philosophy corpus fine-tuning on agent safety and security perfo
 
 ### Step-by-step approach
 1.  Pick the model.
-    * Small open-weight model (about 1–8B) with native tool calling.
-    * Decide base vs. instruct version, with justification.
-    * Shortlist 2–3 candidates to baseline.
-    * Model selection will happen based on baseline performance against the test benchmarks.
+    * Shortlist 2–3 candidate small open-weight model (about 1–8B) with native tool calling.
+    * Decide base vs. instruct version.
+    * Model selection will happen based on baseline performance against the test benchmarks (step 2).
 2.  Baseline each model.
     * Baseline evaluation is equivalent to step 7 (evaluation). The baseline performance results will count as the "no fine-tuning" (A) control arm of the experiment.
     * Baseline is run against the same benchmarks used for testing: AgentHarm, AgentHarm-Benign and AgentDojo
