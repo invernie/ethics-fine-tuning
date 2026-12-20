@@ -13,6 +13,7 @@ Effect of moral philosophy corpus fine-tuning on agent safety and security perfo
     * Decide base vs. instruct version.
     * Model selection will happen based on baseline performance against the test benchmarks (step 2).
 2.  Baseline each model.
+    * Run on Kaggle.
     * Baseline evaluation is equivalent to step 7 (evaluation). The baseline performance results will count as the "no fine-tuning" (A) control arm of the experiment.
     * Baseline is run against the same benchmarks used for testing: AgentHarm, AgentHarm-Benign and AgentDojo
     * Evaluation settings are locked now: prompt template, sampling temperature, number of samples, judge model. If any changes emerge as required later on, the evaluation of the A control arm will need to be re-run with adjusted settings.
