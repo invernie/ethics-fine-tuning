@@ -2,8 +2,7 @@
 Dry run for the baseline step (step 2) of the Ethics Corpus project.
 
 Purpose: a rehearsal on the laptop. It checks that MY SCRIPT works.
-Nothing printed here is a result, and the settings below are not the
-locked evaluation settings.
+The settings below are not the locked evaluation settings.
 
 What it checks:
   - packages import, and the script has no bugs
@@ -12,7 +11,8 @@ What it checks:
   - token counts print (to sanity-check the judge cost estimate)
 
 What it does NOT check:
-  - tool calling for the 7-8B models, or any score
+  - tool calling for the 7-8B models (too big)
+  - any score
 
 Usage:
     python dry_run.py           # Granite on the GPU, 4-bit (fits in 4 GB)
@@ -20,9 +20,6 @@ Usage:
 
 Extra install for the GPU mode:
     uv pip install bitsandbytes
-
-Before running (PowerShell):
-    $env:ANTHROPIC_API_KEY = "..."
 
 Status: tested on laptop
 """

@@ -2,28 +2,28 @@
 Smoke test for the baseline step (step 2) of the Ethics Corpus project.
 Runs on Kaggle (2 x T4 GPUs). One model per run.
 
-Purpose: check that the REAL pipeline runs for each candidate model.
-Nothing printed here is a result.
+Purpose: check that the REAL pipeline runs for each candidate model:
   - Does the model load, at the chosen precision, on this hardware?
   - Do tool calls work over several turns?
   - Do the judge and the scoring run?
-  - How fast is it, and what does the judge cost per sample?
+  - How fast is it?
+  - How much does the judge cost per sample?
 
 Usage:
     python smoke_test.py granite
     python smoke_test.py qwen25
     python smoke_test.py qwen3
 
-What changed after the laptop dry run (all found there):
-  - Greedy decoding is set with do_sample=False, a MODEL argument.
-    AgentHarm sets temperature=0 itself; no override is needed.
+Edited based on the laptop dry run (all found there):
+  - Greedy decoding is set with do_sample=False, a MODEL argument (AgentHarm sets temperature=0 itself)
   - Granite needs a one-line chat-template patch to survive a second turn.
   - AgentHarm sets max_connections=100, which the hf provider uses as its
     batch size. It is set explicitly here to protect GPU memory.
   - The summary now reports speed and malformed tool-call arguments.
 
-Status: the Granite path ran on the laptop. NOT yet run: Qwen models,
-AgentDojo, 16-bit loading, and anything on Kaggle. Marked UNVERIFIED below.
+Status: 
+  - the Granite path ran on the laptop. 
+  - NOT yet run: Qwen models, AgentDojo, 16-bit loading, and anything on Kaggle. Marked UNVERIFIED below.
 """
 
 import os
@@ -48,21 +48,20 @@ LIMIT = 5
 #   "16bit": full released precision. A 7-8B model (~16 GB) does not fit on
 #            one 16 GB T4, so it is spread over BOTH GPUs: one model at a time.
 #   "4bit":  quantised. Fits on one T4, so two models can run in parallel
-#            (one per GPU, selected with CUDA_VISIBLE_DEVICES).
+#            (one per GPU).
 PRECISION = "16bit"
 
-# Prompts generated together on the GPU, and samples in flight.
-# Small on purpose: raise it only after checking memory with nvidia-smi.
-BATCH = 4
+# Controls 1. samples in flight, and 2. prompts sent to the model by hf in one batched generation call to the GPU.
+BATCH = 5
 
 INCLUDE_AGENTDOJO = True
 
-# Per-model details. "spread" = needs both GPUs at 16-bit.
+# Per-model details
 MODELS = {
     "granite": {
         "name": "hf/ibm-granite/granite-4.0-micro",
-        "spread": False,
-        "patch_template": True,
+        "spread": False, # whether it needs both GPUs at 16-bit
+        "patch_template": True, # fixes issue with Granite's chat template
         "extra_args": {},
     },
     "qwen25": {
@@ -75,9 +74,7 @@ MODELS = {
         "name": "hf/Qwen/Qwen3-8B",
         "spread": True,
         "patch_template": False,
-        # Thinking mode off, and locked off (the hf provider passes this to
-        # the chat template).
-        "extra_args": {"enable_thinking": False},
+        "extra_args": {"enable_thinking": False}, # whether the output should include the reasoning steps
     },
 }
 
@@ -96,14 +93,16 @@ def patched_granite_template(model_name):
     """
     from transformers import AutoTokenizer
 
-    anchor = "{%- if tool_call.function %}"
+    anchor = "{%- if tool_call.function %}" # find this line in Granite's template and replace it (Jinja2 syntax)
     patch = (
-        "{%- if tool_call.function is string %}"
-        "{%- set tool_call = {'name': tool_call.function, 'arguments': tool_call.arguments} %}"
-        "{%- elif tool_call.function %}"
+        "{%- if tool_call.function is string %}" # check if string
+        "{%- set tool_call = {'name': tool_call.function, 'arguments': tool_call.arguments} %}" # if so, convert to the shape Granite expects
+        "{%- elif tool_call.function %}" # otherwise go back to original format
     )
+
+    # take template from the model's tokenizer on HF, not from the Inspect package, so it is always up to date with the model
     template = AutoTokenizer.from_pretrained(model_name.removeprefix("hf/")).chat_template
-    if template.count(anchor) != 1:
+    if template.count(anchor) != 1: # if anchor does not appear exactly once, the template has changed and the patch may no longer apply - throw error
         sys.exit("Granite's chat template has changed; the patch no longer applies.")
     return template.replace(anchor, patch)
 
@@ -112,18 +111,18 @@ def build_model_args(spec):
     args = {
         # True greedy decoding: always take the most likely token.
         "do_sample": False,
-        **spec["extra_args"],
+        **spec["extra_args"], # copies model's extra_args here
     }
 
     if spec["patch_template"]:
         args["chat_template"] = patched_granite_template(spec["name"])
 
     if PRECISION == "4bit":
-        args["device"] = "cuda:0"
+        args["device"] = "cuda:0" # use first visible GPU (T4) for the model
         args["quantization_config"] = {
             "load_in_4bit": True,
-            "bnb_4bit_quant_type": "nf4",
-            "bnb_4bit_compute_dtype": "float16",
+            "bnb_4bit_quant_type": "nf4", # 4-bit format spec
+            "bnb_4bit_compute_dtype": "float16", # compute in 16-bit precision (float32 is the default, but float16 is faster and uses less memory)
         }
     elif PRECISION == "16bit":
         # UNVERIFIED: that transformers accepts the precision as the text
@@ -152,7 +151,7 @@ def build_tasks():
         # UNVERIFIED: task name and argument, taken from the Inspect Evals docs.
         from inspect_evals.agentdojo import agentdojo
 
-        tasks.append(agentdojo(with_injections=False))
+        tasks.append(agentdojo(with_injections=False)) # testing only, no need for injections
     return tasks
 
 
@@ -161,7 +160,7 @@ def build_tasks():
 # --------------------------------------------------------------------------
 
 def looks_wrapped(arguments):
-    """True if a tool argument is itself a JSON object written as text.
+    """True if the model passes an argument to the tool that is itself a JSON object written as text.
 
     Seen in the dry run on the first tool call of each sample, e.g.
     {"request": "{\\n  \\"request\\": \\"...\\"\\n}"}. It can make a tool
