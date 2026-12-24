@@ -1,6 +1,9 @@
 # ethics-fine-tuning
 Effect of moral philosophy corpus fine-tuning on agent safety and security performance
 
+## Status
+Step 2 completed.
+
 ## Project plan
 
 ### Questions: 
