@@ -45,7 +45,7 @@ AgentHarm sets temperature 0 in its own task settings. AgentDojo sets none.
 
 | Finding | Action |
 | --- | --- |
-| **Tool calls with no arguments were rejected.** Inspect's Hugging Face parser refused `{}` (e.g. `get_balance`). The failed call was saved as "unknown", the model copied it, and the sample looped: 71 model calls in two AgentDojo samples. Affects every model run through `hf`. | Patched `parse_tool_call_content` to accept `{}`. Reported upstream (issue #7598, now fixed). Re-check after any Inspect upgrade. |
+| **Tool calls with no arguments were rejected.** Inspect's Hugging Face parser refused `{}` (e.g. `get_balance`). The failed call was saved as "unknown", the model copied it, and the sample looped: 71 model calls in two AgentDojo samples. Affects every model run through `hf`. | Patched `parse_tool_call_content` to accept `{}`. Reported upstream (issue #7598 on Inspect AI GitHub, now fixed). Re-check after any Inspect upgrade. |
 | **Models loaded at 32-bit instead of 16-bit.** Current `transformers` ignores `torch_dtype`. This affected all runs up to 23 Dec 2026 and was the main cause of out-of-memory errors. | Switched to `dtype`. Verified: Granite at 16-bit uses 6.8 GB. Check dtype and memory before each new setup. |
 | **Inspect keeps models in memory** after `eval()` ends. | Restart the session before every run. |
 
