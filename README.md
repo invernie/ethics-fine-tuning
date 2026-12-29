@@ -4,6 +4,8 @@ Effect of moral philosophy corpus fine-tuning on agent safety and security perfo
 ## Status
 Step 2 in progress.
 
+[← Go to IMPLEMENTATION to see detailed progress status](docs/IMPLEMENTATION.md)
+
 ## Project plan
 
 ### Questions: 
