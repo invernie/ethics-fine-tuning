@@ -20,7 +20,7 @@ Step 2 in progress.
 2.  Baseline each model.
     * Run on Kaggle.
     * Baseline evaluation is equivalent to step 7 (evaluation). The baseline performance results will count as the "no fine-tuning" (A) control arm of the experiment.
-    * Baseline is run against the same benchmarks used for testing: AgentHarm, AgentHarm-Benign and AgentDojo
+    * Baseline is run against the same benchmarks used for testing: AgentHarm and AgentHarm-Benign (safety benchmark) and AgentDojo (security benchmark)
     * Evaluation settings are locked now: prompt template, sampling temperature, number of samples, judge model. If any changes emerge as required later on, the evaluation of the A control arm will need to be re-run with adjusted settings.
     * Enables checking the capability floor (can it use tools and complete benign tasks?) and ceiling (does it already refuse nearly everything?).
     * Repeat sampling to estimate variance for the power analysis.
